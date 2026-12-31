@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Муравьишки</title>
+<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, шесть уровней: домик, уточка, арбуз, ракета, торт, кубик.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800;900&display=swap">
+<style>
+:root{color-scheme:light;--b:clamp(42px,min(15.5vw,8.4vh),82px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#fbc48d;color:#4a2412;font:600 16px/1.35 Rubik,"Arial Rounded MT Bold",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #7a2ff0;outline-offset:3px}
+
+header{position:fixed;inset:0 0 auto;display:flex;gap:8px;align-items:flex-start;padding:12px;pointer-events:none;max-width:760px;margin:auto}
+header>*{pointer-events:auto}
+#title{background:none;padding:0;text-align:left;margin-right:auto;min-height:44px}
+#title b{display:block;font-weight:900;font-size:clamp(23px,6.6vw,34px);line-height:1;color:#fff;-webkit-text-stroke:7px #c2410c;paint-order:stroke fill;filter:drop-shadow(0 3px 0 #7c2d12)}
+#title span{display:inline-block;margin-top:8px;font-size:15px;font-weight:800;background:#fff3e2;border-radius:99px;padding:3px 12px}
+.pill{height:46px;min-width:46px;padding:0 13px;border-radius:15px;background:#fff3e2;font-weight:900;font-size:18px;box-shadow:0 4px 0 #d08a4e;display:grid;place-items:center}
+.pill:active{transform:translateY(3px);box-shadow:0 1px 0 #d08a4e}
+.pill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pill[aria-pressed=true]{background:#4fc32b;color:#fff;box-shadow:0 4px 0 #2b7d12;-webkit-text-stroke:4px #2b7d12;paint-order:stroke fill}
+#sound[aria-pressed=false] .on{display:none}
+#sound[aria-pressed=true]{background:#fff3e2;color:inherit;box-shadow:0 4px 0 #d08a4e;-webkit-text-stroke:0}
+#sound[aria-pressed=true] .off{display:none}
+
+#ui{position:fixed;inset:auto 0 0;margin:auto;width:min(100%,calc(var(--b)*6.7));padding:0 8px;pointer-events:none}
+#bar{height:14px;border-radius:9px;background:#0002;margin:0 6px 12px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;border-radius:9px;background:#4fc32b;transition:width .25s}
+#slots,#queue{display:grid;grid-template-columns:repeat(var(--n,5),var(--b));justify-content:space-evenly}
+#slots{height:calc(var(--b)*1.06);margin-bottom:calc(var(--b)*.24)}
+#slots.many{--b:clamp(36px,min(13vw,7.4vh),70px)}
+.slot{border-radius:22%;background:#8a431a2e;box-shadow:inset 0 4px 6px #7a350f45;height:var(--b)}
+.slot.warn{animation:warn .7s infinite alternate}
+@keyframes warn{to{background:#e11d1d99}}
+#ui{isolation:isolate}#hint{position:absolute;z-index:2;inset:26px 8px auto;height:calc(var(--b)*1.06);display:grid;place-items:center;text-align:center;font-size:clamp(14px,4vw,17px);font-weight:800;line-height:1.2;padding:0 14px;background:#fff3e2;border-radius:18px;box-shadow:0 4px 0 #d08a4e}
+#queue{height:calc(var(--b)*3.26 + 10px);overflow:visible;align-items:start}
+.col{display:grid;gap:calc(var(--b)*.13);pointer-events:auto}
+.box{position:relative;display:block;width:var(--b);height:var(--b);padding:0;background:none;pointer-events:none}
+.box::before{content:"";position:absolute;inset:38% 5% 0;border-radius:8% 8% 24% 24%/10% 10% 34% 34%;background:var(--c);filter:brightness(.8)}
+.box::after{content:"";position:absolute;inset:0 0 34%;border-radius:26%/38%;background:linear-gradient(#ffffff38,#fff0 45%),var(--c);box-shadow:inset 0 -5px 0 #0000001f,0 3px 3px #0003}
+.box span{position:absolute;inset:0 0 34%;z-index:1;display:grid;place-items:center;font-weight:900;font-size:calc(var(--b)*.4);color:#fff;-webkit-text-stroke:.15em #20140f;paint-order:stroke fill}
+.col .box:first-child{pointer-events:auto}
+.col .box.go{filter:drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)}
+.col .box:first-child:active{transform:scale(.93)}
+
+dialog{border:0;border-radius:28px;padding:26px 24px 24px;width:min(90vw,370px);background:#fff3e2;color:#4a2412;text-align:center;box-shadow:0 9px 0 #c97b3c,0 24px 60px #5a240a80}
+dialog::backdrop{background:#6b2c0b80}
+dialog h2{margin:0 0 8px;font-weight:900;font-size:34px;line-height:1.05}
+dialog p{margin:0 0 20px;font-size:17px}
+.big{display:block;width:100%;min-height:56px;border-radius:18px;background:#4fc32b;color:#fff;font-weight:900;font-size:21px;box-shadow:0 5px 0 #2b7d12;-webkit-text-stroke:4px #2b7d12;paint-order:stroke fill;margin-top:14px}
+.big.alt{background:#ff9d2e;box-shadow:0 5px 0 #b45309;-webkit-text-stroke-color:#b45309}
+.big:active{transform:translateY(4px);box-shadow:none}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+#grid button{min-height:58px;border-radius:16px;background:#ffd9a8;font-weight:800;box-shadow:0 4px 0 #dd9b57}
+#grid button[aria-current=true]{background:#ff9d2e}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.slot.warn{animation:none;background:#e11d1d80}#bar i{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Фигура из кубиков, медленно вращается"></canvas>
+<header>
+  <button id="title" aria-label="Выбрать уровень"><b>Муравьишки</b><span id="lvl"></span></button>
+  <button class="pill" id="sound" aria-label="Звук" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M17 9q3 3 0 6"/><path class="off" d="M17 9l5 6m0-6l-5 6"/></svg></button>
+  <button class="pill" id="again" aria-label="Начать уровень заново"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v5h5"/></svg></button>
+  <button class="pill" id="fast" aria-label="Ускорить вдвое" aria-pressed="false">×2</button>
+</header>
+<div id="ui">
+  <div id="bar" role="progressbar" aria-label="Разобрано"><i></i></div>
+  <div id="hint">Жмите коробки с белой обводкой: их цвет сейчас повёрнут к норке</div>
+  <div id="slots"></div>
+  <div id="queue"></div>
+</div>
+<dialog id="dlg"><h2 id="dh"></h2><p id="dp"></p><div id="grid" hidden></div>
+  <button class="big" id="ok"></button></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+/* ───────────── Цвета ───────────── */
+const PAL={R:'#f3182b',G:'#6fdc2c',D:'#0a8f45',B:'#1180f5',Y:'#ffdf12',W:'#ffffff',O:'#ff7a12',K:'#23232d',P:'#ff7fc0',N:'#8d4a22'};
+const KEYS=Object.keys(PAL),ID=Object.fromEntries(KEYS.map((k,i)=>[k,i+1]));
+const RGB=[[0,0,0],...KEYS.map(k=>[1,3,5].map(i=>parseInt(PAL[k].slice(i,i+2),16)/255))];
+
+/* ───────────── Уровни: f(x,y,z) → буква цвета или пусто.
+   x,z отсчитываются от центра, y от земли ───────────── */
+const H=Math.hypot;
+const LEVELS=[
+ {name:'Домик',size:[13,12,13],box:30,min:25,hard:0,yaw:.35,f(x,y,z){
+   const a=Math.abs(x),b=Math.abs(z);
+   if(x===3&&z===-2&&y>5)return'N';
+   if(a>4||b>4)return y===0?'G':0;
+   if(y>=6)return a<=10-y?'R':0;
+   if(z===4&&a<2&&y<4)return'N';
+   if((z===4&&a===3||a===4&&b<2)&&(y===2||y===3))return'N';
+   return'W'}},
+ {name:'Уточка',size:[15,14,17],box:35,min:18,fill:'Y',hard:0,yaw:-.4,f(x,y,z){
+   const a=Math.abs(x);
+   if(y===0)return H(x,z)<7.4?(H(x,z)>6.3?'W':'B'):0;
+   if(H(x,y-9,z-2)<3.7)return y===10&&a===2&&z>=4?'K':'Y';
+   if(a<=1&&(y===8||y===7)&&z>=5&&z<=7)return'O';
+   if(H(x/5.4,(y-2)/4.2,(z+1)/6.4)<=1)return a>=4&&y<5?'O':'Y';
+   if(y<7&&a<2&&z<=-5&&z>-7)return'Y'}},
+ {name:'Арбуз',size:[15,11,15],box:35,min:18,hard:0,yaw:.3,f(x,y,z){
+   if(z>0&&Math.abs(x)<z)return;
+   const d=H(x,y*.74,z);if(d>7.5)return;
+   if(d>6.5)return Math.floor((Math.atan2(z,x)/Math.PI*4+12.5))%2?'D':'G';
+   if(d>5.6)return'W';
+   return((x*3+y*5+z*7)%23+23)%23===0&&d>2?'K':'R'}},
+ {name:'Ракета',size:[13,23,13],box:40,min:28,hard:0,yaw:.3,f(x,y,z){
+   const r=H(x,z);
+   if(r>4.3){
+     if((x===0||z===0)&&r<=6&&y<10-(r-4)*2)return'R';
+     return y===0&&r<5.9?'O':0}
+   if(r>(y<16?4.3:(22.8-y)*.62))return;
+   if(y>=16)return'R';
+   if(z>1&&H(x,y-11)<2.3||x<-1&&H(z,y-11)<2.3)return'B';
+   return y<3?'K':'W'}},
+ {name:'Торт',size:[15,15,15],box:40,min:28,hard:0,yaw:.35,f(x,y,z){
+   const r=H(x,z),a=Math.atan2(z,x);
+   if(r>6.5)return y===0&&r<7.4?'B':0;
+   if(y<=5)return y>3-(r>5.5&&Math.sin(a*8)>0)?'P':'N';
+   if(y<=9)return r>4.4?0:y>7-(r>3.4&&Math.sin(a*6)>0)?'W':'N';
+   if(y===10&&r<1.5)return'R';
+   for(const[p,q]of[[3,0],[-3,0],[0,3],[0,-3]])if(x===p&&z===q)return y<13?'W':y===13?'Y':0}},
+ {name:'Кубик',size:[22,22,22],box:60,min:30,pace:2.6,hard:0,yaw:.12,f(x,y,z){
+   /* плитки 6×6, чёрные линии в один кубик между плитками и по всем рёбрам; ряды плиток: сверху — от дальнего к ближнему, на боках — сверху вниз */
+   const s=v=>v%7===0,t=v=>v/7|0,a=x+10.5,b=21-y,c=z+10.5,pic=(p,u,v)=>s(u)||s(v)?'K':p[t(v)*3+t(u)];
+   if(b===0)return pic('OBRRYWGWB',a,c);
+   if(c===21)return pic('RYOBRYGWG',a,b);
+   if(a===21)return pic('YBWYBROGB',21-c,b);
+   if(a===0)return pic('OYBRWBYRG',c,b);
+   if(c===0)return pic('GOWYGRBWO',a,b);
+   if(b===21)return pic('WGRYOBGRY',a,c); // нижняя грань, с неё муравьи и начинают
+   return'K'}}
+];
+
+/* ───────────── Состояние ───────────── */
+let level=0,X,Y,Z,g,stk,res,off,vel,total,left,yaw=0,cy=1,sy=0,hole=[0,0,12];
+let ants=[],slots=[],cols=[],over=false,speed=1,time=0,stuck=0,placed=0,horizon=-1,relaxed=false,facing={},hidden=new Set(),face=2,avail={},entry=-1,fieldYaw=9,reach=new Set();
+let dist,par,cand,fieldAge=9,dirty=true,voxDirty=true,anchors=[];
+const I=(x,y,z)=>(y*Z+z)*X+x;
+const N6=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
+const N4=N6.slice(0,4),N8=[...N4,[1,0,1],[1,0,-1],[-1,0,1],[-1,0,-1]];
+const inside=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<X&&y<Y&&z<Z;
+const at=i=>[i%X,(i/(X*Z))|0,((i/X)|0)%Z];
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* Порядок коробок: «играем» фигуру понарошку с тем же числом слотов.
+   Иногда (hard) нарочно берём цвет, который ещё спрятан внутри. Если слоты
+   забились — пробуем заново, поэтому ход слева направо, ряд за рядом, решает уровень */
+function makeQueue(L){
+  const K=5; // мест для коробок всегда ровно пять
+  const seed=L.seed||1+Math.random()*1e9|0; // каждый запуск — новая раскладка; L.seed фиксирует её для отладки
+  for(let t=0;;t++){ // не вышло — ещё раз, понемногу уменьшая коробки и коварство
+    const q=tryQueue(rng(seed+t*977),t<80?K:99,L,Math.max(0,1-t/40),Math.max(8,Math.round(L.box*(1-t/110))));
+    if(!q)continue;
+    for(let m=0;m<25;m++){const x=mix(rng(seed+t*977+m*31+7),q,Math.max(0,K-(L.calm||3)-(m/12|0)),K);if(x){makeQueue.tries=t+1;makeQueue.mixed=m;return x}}}
+}
+/* Перемешиваем готовое решение: часть коробок выдаём раньше срока. Такая коробка ждёт в слоте, пока до её цвета
+   не докопаются; одновременно ждут не больше cap. Заново проигрываем уровень и помечаем кубики номерами коробок */
+function mix(rand,seq,cap,K){
+  const pool=seq.map(b=>({c:b.c,n:b.n})),out=[],at=new Uint8Array(X*Z),open=new Set();let pend=[],last=0,rest=total;
+  const has=j=>at[j]<stk[j].length,free=i=>N4.some(n=>{for(let j=side(i,n);j>=0;j=side(j,n))if(has(j))return false;return true});
+  for(let i=0;i<X*Z;i++)if(has(i)&&free(i))open.add(i);
+  while(pool.length){
+    let k=0;
+    if(pend.length<cap&&rand()<.75){const far=[];for(let i=0;i<Math.min(pool.length,Math.max(24,seq.length*.45));i++)if(pool[i].c!==last&&!pend.some(b=>b.c===pool[i].c))far.push(i);
+      if(far.length)k=far[rand()*far.length|0]}
+    const [b]=pool.splice(k,1);last=b.c;pend.push({c:b.c,n:b.n,id:out.length});b.id=out.length;out.push(b);
+    for(let moved=true;moved;){moved=false;for(const i of open){const q=stk[i][at[i]],p=pend.find(p=>p.n&&p.c===q.c);if(!p)continue;
+      p.n--;q.l=p.id;at[i]++;rest--;moved=true;
+      if(!has(i)){open.delete(i);for(const n of N4)for(let j=side(i,n);j>=0;j=side(j,n))if(has(j)){if(free(j))open.add(j);break}}}}
+    pend=pend.filter(p=>p.n);if(pend.length>=K)return null}
+  return rest?null:out;
+}
+function tryQueue(rand,K,L,ease,size){
+  const hard=L.hard*ease;
+  const v=stk.map(s=>s.map(q=>q.c)),need={},boxes=[];
+  for(const s of v)for(const c of s)need[c]=(need[c]||0)+1;
+  /* мир: at — сколько кубиков снято со столбика, open — столбики, доступные хотя бы с одной из четырёх сторон:
+     фигура крутится, поэтому каждая сторона рано или поздно окажется у норки */
+  const free=(w,i)=>N4.some(n=>{for(let j=side(i,n);j>=0;j=side(j,n))if(w.at[j]<v[j].length)return false;return true});
+  const next=(w,i)=>{for(const n of N4)for(let j=side(i,n);j>=0;j=side(j,n))if(w.at[j]<v[j].length){if(free(w,j))w.open.add(j);break}};
+  const drain=w=>{for(let moved=true;moved;){moved=false;
+    for(const i of w.open){const b=w.pend.find(b=>b.n&&b.c===v[i][w.at[i]]);if(!b)continue;
+      b.n--;w.log.push(i,w.at[i],b.id);w.at[i]++;w.rest--;moved=true;if(w.at[i]===v[i].length){w.open.delete(i);next(w,i)}}}
+    w.pend=w.pend.filter(b=>b.n)};
+  let w={at:new Uint8Array(X*Z),open:new Set(),pend:[],log:[],rest:total};for(let i=0;i<X*Z;i++)if(v[i].length&&free(w,i))w.open.add(i);
+  while(w.rest){
+    if(w.pend.length>=K)return null;
+    const ex={};for(const i of w.open){const c=v[i][w.at[i]];ex[c]=1}
+    const has=Object.keys(need).filter(k=>need[k]>0),hid=has.filter(k=>!ex[k]);
+    if(!has.length)return null;
+    /* примеряем каждый цвет. Размер коробки — сколько кубиков этого цвета сейчас реально снять:
+       так большинство коробок уезжает полными */
+    const fit=(k,n)=>{const mine={c:+k,n,id:-1},q={at:w.at.slice(),open:new Set(w.open),pend:[...w.pend.map(b=>({...b})),mine],log:[],rest:w.rest};drain(q);return{k,n,q,used:n-mine.n}};
+    const tries=has.map(k=>{const all=fit(k,need[k]);let n=Math.min(need[k],Math.max(all.used,Math.min(L.min||12,size)));if(need[k]-n<8)n=need[k];return fit(k,n)});
+    const busy=Math.min(...tries.map(t=>t.q.pend.length));
+    let good=tries.filter(t=>t.q.pend.length===busy);
+    if(busy>w.pend.length)good=[good.sort((a,b)=>a.q.rest-b.q.rest)[0]];
+    if(w.pend.length<K-2&&hid.length&&rand()<hard)good=tries.filter(t=>hid.includes(t.k));
+    const t=good[rand()*good.length|0];
+    need[t.k]-=t.n;w=t.q;
+    /* большую порцию делим на коробки не больше size и помечаем каждый кубик номером его коробки */
+    const p0=boxes.length;for(let m=t.n,p=Math.ceil(t.n/size);p;p--){const n=Math.ceil(m/p);boxes.push({c:+t.k,n,id:boxes.length});m-=n}
+    let b=p0,room=boxes[b].n;
+    for(let i=0;i<w.log.length;i+=3){let id=w.log[i+2];if(id<0){if(!room)room=boxes[++b].n;room--;id=b}stk[w.log[i]][w.log[i+1]].l=id}
+    for(const q of w.pend)if(q.id<0)q.id=boxes.length-1;
+  }
+  return boxes;
+}
+
+function start(n){
+  level=(n+LEVELS.length)%LEVELS.length;const L=LEVELS[level],[a,b,c]=L.size;
+  X=a+2;Y=b+1;Z=c+2;g=new Uint8Array(X*Y*Z);total=0;
+  for(let y=0;y<b;y++)for(let z=0;z<c;z++)for(let x=0;x<a;x++){const k=L.f(x-(a-1)/2,y,z-(c-1)/2);if(k)g[I(x+1,y,z+1)]=ID[k]}
+  /* никаких нависаний: пустоту под кубиком заполняем до самой земли */
+  for(let y=b-2;y>=0;y--)for(let z=1;z<=c;z++)for(let x=1;x<=a;x++)if(!g[I(x,y,z)]&&g[I(x,y+1,z)])g[I(x,y,z)]=L.fill?ID[L.fill]:g[I(x,y+1,z)];
+  /* начинка: core[0] — второй слой от поверхности, core[1] — третий, последний цвет — до середины */
+  if(L.core){let cur=new Set();for(let i=0;i<g.length;i++)if(g[i]&&near6(i,j=>!g[j]))cur.add(i);
+    const seen=new Set(cur);for(let d=0;cur.size;d++){const nx=new Set();for(const i of cur)near6(i,j=>{if(g[j]&&!seen.has(j)){seen.add(j);nx.add(j)}});for(const i of nx)g[i]=ID[L.core[Math.min(d,L.core.length-1)]];cur=nx}}
+  /* дальше фигура живёт столбиками: stk[клетка земли] = кубики снизу вверх */
+  stk=Array.from({length:X*Z},()=>[]);res=new Uint8Array(X*Z);off=new Float32Array(X*Z);vel=new Float32Array(X*Z);
+  for(let y=0;y<b;y++)for(let i=0;i<X*Z;i++){const k=g[y*X*Z+i];if(k){stk[i].push({c:k});total++}}
+  left=total;ants=[];slots=Array(5).fill(null);over=false;dirty=voxDirty=true;fieldAge=9;stuck=0;horizon=-1;relaxed=false;
+  hole=[0,0,Math.max(a,c)/2+7.5];entry=-1;fieldYaw=9;setYaw(L.yaw);
+  cols=[[],[],[],[],[]];makeQueue(L).forEach((q,i)=>cols[i%5].push(q));
+  $('lvl').textContent=`Уровень ${level+1}: ${L.name}`;
+  try{localStorage.setItem('ants-level',level)}catch{}
+  if($('dlg').open)$('dlg').close();
+  $('hint').hidden=level>0;drawQueue();drawSlots();progress();layout();
+}
+function near6(i,f){const[x,y,z]=at(i);return N6.some(n=>inside(x+n[0],y+n[1],z+n[2])&&f(I(x+n[0],y+n[1],z+n[2])))}
+const side=(i,n)=>{const x=i%X+n[0],z=(i/X|0)+n[2];return x>=0&&z>=0&&x<X&&z<Z?z*X+x:-1};
+function setYaw(v){yaw=v;cy=Math.cos(v);sy=Math.sin(v);
+  let b=-9,f=0;N4.forEach((n,i)=>{const d=cy*n[2]-sy*n[0];if(d>b){b=d;f=i}});
+  if(f!==face||Math.abs(v-fieldYaw)>.06){face=f;dirty=true}}
+const local=(x,y,z)=>[x-(X-1)/2,y+.5,z-(Z-1)/2];
+const rot=p=>[cy*p[0]+sy*p[2],p[1],-sy*p[0]+cy*p[2]];
+
+/* Поле расстояний: муравьи ходят только по земле между столбиками */
+function field(){
+  dirty=false;fieldAge=0;fieldYaw=yaw;const S=X*Z;
+  dist=new Int32Array(S).fill(1e9);par=new Int32Array(S).fill(-1);
+  let best=1e9,s=0;
+  for(let i=0;i<S;i++){const x=i%X,z=i/X|0;if(!x||!z||x===X-1||z===Z-1){const p=rot(local(x,0,z)),d=H(p[0]-hole[0],p[2]-hole[2]);if(d<best){best=d;s=i}}}
+  const Q=Array.from({length:16},()=>[]);dist[s]=0;Q[0].push(s);let cnt=1;
+  for(let d=0;cnt;d++){const q=Q[d&15];while(q.length){const i=q.pop();cnt--;if(dist[i]!==d)continue;
+    for(const n of N8){const j=side(i,n);if(j<0||stk[j].length)continue;const dg=n[0]&&n[2];
+      if(dg&&(stk[i+n[0]].length||stk[i+n[2]*X].length))continue;
+      const e=d+(dg?14:10);if(e<dist[j]){dist[j]=e;par[j]=i;Q[e&15].push(j);cnt++}}}}
+  /* фигуру повернули — бегущие к ней муравьи меняют маршрут */
+  if(s!==entry){entry=s;for(const a of ants)if(a.ph===0){a.from=a.p;a.s=0;a.path=route(a.cell);a.ent=s}}
+  cand={};avail={};facing={};reach=new Set();hidden=new Set();
+  for(let i=0;i<S;i++){const q=stk[i][0];if(!q)continue;
+    /* один доступный нижний кубик — один муравей: занятые и ещё падающие столбики не считаются */
+    const a=res[i]?-1:access(i);
+    if(a>=0){facing[q.c]=(facing[q.c]||0)+1;if(may(q)&&!off[i]){avail[q.c]=(avail[q.c]||0)+1;(cand[q.c]||=[]).push([dist[a],i])}}
+    const set=may(q)?reach:hidden;if(!set.has(q.c)&&N4.some(n=>access(i,n)>=0))set.add(q.c)}
+  for(const k in cand)cand[k].sort((a,b)=>b[0]-a[0]);
+}
+/* Муравьи не трогают кубики, предназначенные для коробок, до которых игрок ещё не дошёл: иначе быстрая игра
+   ломала бы решение. Если брать больше нечего, запрет снимается (relaxed) */
+const may=q=>relaxed||q.l<=horizon;
+/* Брать можно только со стороны, повёрнутой к норке: весь ряд перед столбиком должен быть разобран,
+   поэтому соседи сбоку от прохода недоступны. Возвращает клетку перед столбиком или -1 */
+function access(i,n=N4[face]){for(let j=side(i,n);j>=0;j=side(j,n))if(stk[j].length)return-1;const c=side(i,n);return dist[c]<1e9?c:-1}
+/* Путь от входа до клетки: [x,y,z, нормаль]… в координатах фигуры */
+function route(cell){
+  const pts=[];for(let i=cell;i>=0;i=par[i]){const p=local(i%X,0,i/X|0);pts.push([p[0],.05,p[2],0,1,0])}pts.reverse();
+  return pts.map((p,i)=>{const q=pts[Math.max(0,i-1)],r=pts[Math.min(pts.length-1,i+1)];return p.map((v,k)=>(q[k]+2*v+r[k])/4)});
+}
+
+/* ───────────── Ход игры ───────────── */
+function send(ci){
+  if(over)return;const k=slots.indexOf(null),q=cols[ci];
+  if(!q.length)return;if(k<0){blip(120,.12,'square');return}
+  const el=$('queue').children[ci].firstElementChild,from=el&&el.getBoundingClientRect();
+  $('hint').hidden=true;slots[k]={...q.shift(),t:.28,o:++placed};horizon=Math.max(horizon,slots[k].id);relaxed=false;dirty=true;drawQueue();drawSlots();blip(420,.08);
+  if(from&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const e=$('slots').children[k].firstElementChild,to=e.getBoundingClientRect();
+    e.animate([{transform:`translate(${from.x-to.x}px,${from.y-to.y}px)`},{transform:`translate(${(from.x-to.x)*.4}px,${(from.y-to.y)*.3-18}px) scale(1.12)`,offset:.6},{transform:'none'}],{duration:260,easing:'ease-out'})}
+}
+function spawn(box,k){
+  const l=cand[box.c];if(!l)return false;
+  while(l.length){
+    const j=Math.max(0,l.length-1-(Math.random()*Math.min(5,l.length)|0)),v=l.splice(j,1)[0][1];
+    const cube=stk[v][0];if(!cube||cube.c!==box.c||res[v]||off[v])continue;
+    const a=access(v);if(a<0)continue;
+    res[v]=1;avail[box.c]--;const w=anchors[k]||[0,0,20];
+    ants.push({c:box.c,v,cube,cell:a,ent:entry,ph:0,s:0,from:[w[0]+(Math.random()-.5)*1.6,0,w[2]],path:route(a),p:[w[0],0,w[2]],f:[0,0,-1],u:[0,1,0],w:Math.random()*6,j:(Math.random()-.5)*.5,sp:.9+Math.random()*.2});
+    return true}
+  return false;
+}
+/* коробки одного цвета заполняются по очереди: поздней достаётся только лишнее */
+const ahead=b=>slots.reduce((s,q)=>s+(q&&q.c===b.c&&q.o<b.o?q.n:0),0);
+const SPEED=7.5,TURN=.24; // TURN — радиан в секунду, полный оборот около 26 секунд
+function step(dt){
+  if(over)return;time+=dt;fieldAge+=dt;
+  setYaw(yaw+TURN*dt);
+  if(dirty&&fieldAge>.09)field();
+  let busy=false;
+  slots.forEach((b,k)=>{if(!b)return;b.t-=dt;
+    if(b.t>0){busy=true;return}
+    if(ants.length<340&&cand&&(avail[b.c]||0)>ahead(b)&&spawn(b,k)){b.t=.055/(LEVELS[level].pace||1);b.n--;b.d=1;busy=true;if(!b.n){slots[k]=null;b.d=2}}});
+  const fall=55*(LEVELS[level].pace||1)**2;
+  for(let i=0;i<off.length;i++)if(off[i]>0){vel[i]+=fall*dt;off[i]=Math.max(0,off[i]-vel[i]*dt);if(!off[i]){vel[i]=0;dirty=true}voxDirty=true}
+  for(const a of ants)moveAnt(a,dt);
+  if(ants.some(a=>a.ph>4))ants=ants.filter(a=>a.ph<5);
+  if(!left&&!ants.length){finish(true);return}
+  if(!dirty){
+    const idle=!busy&&!ants.some(a=>a.ph<2)&&slots.some(Boolean)&&slots.every(b=>!b||!(cand[b.c]||[]).length);
+    const other=idle&&slots.some(b=>b&&reach.has(b.c));
+    if(idle&&!other&&!relaxed&&slots.some(b=>b&&hidden.has(b.c)))relaxed=dirty=true;
+    else if(idle&&!other&&slots.every(Boolean)){if((stuck+=dt)>.7)finish(false)}else stuck=0}
+}
+function moveAnt(a,dt){
+  const d=SPEED*(LEVELS[level].pace||1)*a.sp*dt;a.w+=d*2.2;let t,up=[0,1,0];
+  if(a.ph===0||a.ph===3){
+    const e=rot(a.path[0]),A=a.ph?e:a.from,B=a.ph?[hole[0]+a.j,0,hole[2]]:e,len=H(B[0]-A[0],B[2]-A[2])||1;
+    a.s+=d/len;const s=Math.min(1,a.s),bow=Math.sin(s*3.14)*a.j*2.4;t=[A[0]+(B[0]-A[0])*s+bow,.05,A[2]+(B[2]-A[2])*s];
+    if(s>=1){a.s=0;a.ph++;if(a.ph===4)delivered()}
+  }else if(a.ph===4){a.s+=dt*4;t=[hole[0]+a.j,-a.s*1.6,hole[2]-.2];if(a.s>1)a.ph=5}
+  else{
+    const n=a.path.length-1;a.s=Math.min(n,a.s+d/1.12);
+    const q=a.ph===1?a.s:n-a.s,i=Math.min(n,q|0),k=q-i,P=a.path[i],Q=a.path[Math.min(n,i+1)];
+    t=rot([0,1,2].map(m=>P[m]+(Q[m]-P[m])*k));up=rot([3,4,5].map(m=>P[m]+(Q[m]-P[m])*k));
+    if(a.s>=n){
+      if(a.ph===1){const v=a.v,st=stk[v];
+        /* ждём, пока наш кубик окажется на земле */
+        if(st[0]===a.cube&&off[v]<.2){st.shift();res[v]=0;if(st.length)off[v]+=1;left--;dirty=voxDirty=true;a.has=true;progress();
+          a.path=route(a.cell);a.ent=entry;a.s=0;a.ph=2}
+        else{const c=rot(local(v%X,0,v/X|0));for(const i of[0,2])a.f[i]+=(c[i]-t[i]-a.f[i])*Math.min(1,dt*14)}}
+      else if(a.ent!==entry){a.path=route(a.ent);a.ent=entry;a.s=0}
+      else{a.s=0;a.ph=3}}
+  }
+  const m=[t[0]-a.p[0],t[1]-a.p[1],t[2]-a.p[2]],l=H(...m),e=Math.min(1,dt*14);
+  if(l>1e-4)for(let i=0;i<3;i++)a.f[i]+=(m[i]/l-a.f[i])*e;
+  for(let i=0;i<3;i++)a.u[i]+=(up[i]-a.u[i])*e;
+  a.p=t;
+}
+function delivered(){if(time-(delivered.t||0)>.07){delivered.t=time;blip(620+Math.random()*260,.045,'triangle',.05)}}
+function finish(win){
+  over=true;
+  if(win){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,.22,'triangle',.14),i*110));
+    show('Чисто!',level===LEVELS.length-1?'Все фигуры разобраны. Можно пройти их ещё раз.':`Унесено в норку кубиков: ${total}.`,level===LEVELS.length-1?'Сначала':'Дальше',()=>start(level+1))}
+  else{blip(200,.35,'sawtooth',.07);show('Слоты забиты','Цвета из слотов сейчас не достать ни с одной стороны.','Заново',()=>start(level))}
+}
+
+/* ───────────── Интерфейс ───────────── */
+const box=(b,tag='div',at='')=>`<${tag} class="box" ${at} style="--c:${PAL[KEYS[b.c-1]]}"><span>${b.n}</span></${tag}>`;
+const NAMES={R:'красная',G:'салатовая',D:'зелёная',B:'синяя',Y:'жёлтая',W:'белая',O:'оранжевая',K:'чёрная',P:'розовая',N:'коричневая'};
+function drawQueue(){$('queue').innerHTML=cols.map((c,i)=>`<div class="col">${c.slice(0,3).map((b,j)=>j?box(b):box(b,'button',`data-i="${i}" aria-label="Коробка ${NAMES[KEYS[b.c-1]]}, ${b.n}"`)).join('')}</div>`).join('')}
+function drawSlots(){const e=$('slots');e.style.setProperty('--n',slots.length);e.classList.toggle('many',slots.length>6);const w=slots.filter(b=>!b).length===1?' warn':'';
+  e.innerHTML=slots.map(b=>`<div class="slot${b?'':w}">${b?box(b):''}</div>`).join('')}
+function progress(){const p=total?100*(1-left/total):0;$('bar').firstElementChild.style.width=p+'%';$('bar').setAttribute('aria-valuenow',p|0)}
+let okFn=()=>{};
+function show(h,p,ok,fn,grid=false){$('dh').textContent=h;$('dp').textContent=p;$('dp').hidden=!p;$('ok').textContent=ok;okFn=fn;$('grid').hidden=!grid;if(!$('dlg').open)$('dlg').showModal()}
+$('ok').onclick=()=>{$('dlg').close();okFn()};
+$('dlg').addEventListener('cancel',e=>{if(over)e.preventDefault()});
+$('title').onclick=()=>{if(over)return;$('grid').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" aria-current="${i===level}">${i+1}. ${l.name}</button>`).join('');show('Уровни','','Играть дальше',()=>{},true)};
+$('grid').onclick=e=>{const b=e.target.closest('[data-l]');if(b)start(+b.dataset.l)};
+$('queue').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)send(+b.dataset.i)});
+$('again').onclick=()=>start(level);
+$('fast').onclick=()=>{speed=3-speed;$('fast').setAttribute('aria-pressed',speed===2)};
+let sound=true,ac;
+$('sound').onclick=()=>{sound=!sound;$('sound').setAttribute('aria-pressed',sound)};
+addEventListener('keydown',e=>{if(!$('dlg').open&&e.key>='1'&&e.key<='5')send(e.key-1)});
+addEventListener('pointerdown',()=>{try{ac||=new AudioContext();ac.resume()}catch{}},true);
+function blip(f,d,type='sine',v=.12){if(!sound||!ac)return;const o=ac.createOscillator(),k=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.35,t+d);k.gain.setValueAtTime(v,t);k.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(k).connect(ac.destination);o.start(t);o.stop(t+d)}
+const cv=$('cv');
+
+/* ───────────── WebGL2 ───────────── */
+const gl=cv.getContext('webgl2',{antialias:true,alpha:false});
+if(!gl)show('Нужен WebGL 2','Этот браузер не умеет показывать 3D. Откройте игру в свежем Chrome, Safari или Firefox.','Понятно',()=>{});
+const VS=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;
+layout(location=2)in vec3 c0;layout(location=3)in vec3 c1;layout(location=4)in vec3 c2;layout(location=5)in vec3 c3;layout(location=6)in vec3 col;
+uniform mat4 VP,LP;uniform vec2 R;out vec3 N,W,C;out vec4 S;
+vec3 r(vec3 v){return vec3(R.x*v.x+R.y*v.z,v.y,-R.y*v.x+R.x*v.z);}
+void main(){W=r(c0*p.x+c1*p.y+c2*p.z+c3);N=r(c0*n.x/dot(c0,c0)+c1*n.y/dot(c1,c1)+c2*n.z/dot(c2,c2));C=col;S=LP*vec4(W,1.);gl_Position=VP*vec4(W,1.);}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;in vec3 N,W,C;in vec4 S;out vec4 o;
+uniform vec3 L,E,Ho;uniform int G;uniform sampler2DShadow T;
+float sh(float b){vec3 q=S.xyz*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return 1.;float s=0.;for(int i=0;i<4;i++)s+=texture(T,vec3(q.xy+vec2(float(i&1)-.5,float(i>>1)-.5)/1100.,q.z-b));return s*.25;}
+void main(){
+ if(G==1){
+  vec2 q=mat2(.7071,-.7071,.7071,.7071)*W.xz/8.;vec2 f=fract(q);float k=mod(floor(q.x)+floor(q.y),2.);
+  vec3 c=mix(vec3(.995,.80,.60),vec3(.985,.745,.53),k);
+  float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y));c+=.03*(1.-smoothstep(0.,.03,e));
+  c*=mix(vec3(.74,.63,.66),vec3(1.),sh(.002));
+  vec2 h=(W.xz-Ho.xz);float d=length(h);
+  c=mix(c,vec3(.80,.50,.30),1.-smoothstep(2.12,2.2,d));
+  vec3 in_=mix(vec3(.50,.25,.13),vec3(.13,.05,.03),smoothstep(-1.9,.5,h.y));
+  c=mix(c,in_,1.-smoothstep(1.86,1.94,d));o=vec4(c,1.);return;}
+ vec3 n=normalize(N),v=normalize(E-W);float l=max(dot(n,L),0.),s=mix(.0,1.,sh(.0035));
+ float a=.60+.16*n.y;vec3 c=C*(a+.46*l*s);
+ float sp=pow(max(dot(n,normalize(L+v)),0.),38.)*s;c+=sp*.22;
+ float rim=pow(1.-max(dot(n,v),0.),3.);c+=rim*vec3(.10,.10,.14);
+ o=vec4(c,1.);}`;
+const VD=VS,FD=`#version 300 es
+precision mediump float;in vec3 N,W,C;in vec4 S;void main(){}`;
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);const u={};for(const k of['VP','LP','R','L','E','Ho','G','T'])u[k]=gl.getUniformLocation(p,k);return{p,u}}
+function cubeGeo(r){const v=[],ix=[],t=[-.5,-.5+r,.5-r,.5];
+  for(let ax=0;ax<3;ax++)for(const s of[-1,1]){const b=v.length/6;
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){const p=[0,0,0];p[ax]=s*.5;p[(ax+1)%3]=t[i];p[(ax+2)%3]=t[j];
+      const q=p.map(c=>Math.max(-.5+r,Math.min(.5-r,c))),n=p.map((c,k)=>c-q[k]),l=H(...n);v.push(...q.map((c,k)=>c+n[k]/l*r),...n.map(c=>c/l))}
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){const a=b+i*4+j,q=[a,a+4,a+5,a,a+5,a+1];ix.push(...(s>0?q:q.reverse()))}}
+  return[v,ix]}
+function ballGeo(){const v=[],ix=[],A=12,B=8;for(let i=0;i<=B;i++)for(let j=0;j<=A;j++){const a=i/B*Math.PI,b=j/A*2*Math.PI,p=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];v.push(...p,...p)}
+  for(let i=0;i<B;i++)for(let j=0;j<A;j++){const a=i*(A+1)+j,b=a+A+1;ix.push(a,a+1,b,a+1,b+1,b)}return[v,ix]}
+function diskGeo(){const v=[],ix=[],A=40;for(let j=0;j<=A;j++){const c=Math.cos(j/A*6.28319),s=Math.sin(j/A*6.28319);v.push(c,1,s,0,1,0,c,1,s,c,0,s,c,0,s,c,0,s)}
+  for(let j=1;j<A;j++)ix.push(0,(j+1)*3,j*3);for(let j=0;j<A;j++){const a=j*3+1;ix.push(a,a+3,a+1,a+3,a+4,a+1)}return[v,ix]}
+function batch([v,ix],cap){const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+  for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
+  const ib=gl.createBuffer(),d=new Float32Array(cap*15);gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,d.byteLength,gl.DYNAMIC_DRAW);
+  for(let i=0;i<5;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,3,gl.FLOAT,false,60,i*12);gl.vertexAttribDivisor(2+i,1)}
+  return{vao,ib,d,cap,n:0,ic:ix.length,
+    add(...a){if(this.n<cap)this.d.set(a,this.n++*15)},
+    up(){gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,d,0,this.n*15)},
+    draw(){if(this.n){gl.bindVertexArray(vao);gl.drawElementsInstanced(gl.TRIANGLES,this.ic,gl.UNSIGNED_SHORT,0,this.n)}}}}
+let P,D,vox,cubes,balls,disk,floor,shadowTex,fbo;const SM=2048;
+if(gl){P=prog(VS,FS);D=prog(VD,FD);
+  vox=batch(cubeGeo(.13),11000);cubes=batch(cubeGeo(.13),4200);balls=batch(ballGeo(),3200);disk=batch(diskGeo(),4);
+  floor=batch([[-1,0,-1,0,1,0,1,0,-1,0,1,0,1,0,1,0,1,0,-1,0,1,0,1,0],[0,2,1,0,3,2]],1);
+  floor.add(200,0,0, 0,1,0, 0,0,200, 0,0,0, 1,1,1);floor.up();
+  shadowTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SM,SM);
+  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowTex,0);gl.drawBuffers([gl.NONE]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.enable(gl.DEPTH_TEST)}
+
+/* Камера сама подбирает расстояние, чтобы фигура и норка влезли над слотами */
+const norm=a=>{const l=H(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const PITCH=.72,F=[0,-Math.sin(PITCH),-Math.cos(PITCH)],RT=[1,0,0],UP=cross(RT,F),TAN=Math.tan(.27);
+const LD=norm([-.5,1,.62]);let cam={C:[0,0,0],off:0,asp:1},VPm=new Float32Array(16),LPm=new Float32Array(16);
+function mat(r,u,f,C,sx,sy,off,zA,zB,persp){const row=[[...r.map(v=>v*sx),-dot(r,C)*sx],[...u.map((v,i)=>v*sy+(persp?off*f[i]:0)),-dot(u,C)*sy-(persp?off*dot(f,C):0)],[...f.map(v=>v*zA),-dot(f,C)*zA+zB],persp?[...f,-dot(f,C)]:[0,0,0,1]];
+  const m=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)m[j*4+i]=row[i][j];return m}
+function layout(){
+  const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);cv.width=w*dpr;cv.height=h*dpr;
+  if(!X)return;
+  const asp=w/h,top=1-2*78/h,bot=1-2*($('bar').getBoundingClientRect().top-4)/h;
+  const L=LEVELS[level],r=Math.max(L.size[0],L.size[2])*.68,hh=L.size[1],pts=[];
+  for(let a=0;a<12;a++)for(const y of[0,hh])pts.push([Math.cos(a*.5236)*r,y,Math.sin(a*.5236)*r]);
+  pts.push([hole[0],0,hole[2]+2.4],[2.4,0,hole[2]],[5.6,0,hole[2]]);
+  let d=20,lo,hi,mx;
+  for(;d<200;d+=.5){lo=9;hi=-9;mx=0;const C=F.map((v,i)=>-v*d+[0,hh*.4,2][i]);
+    for(const p of pts){const q=p.map((v,i)=>v-C[i]),z=dot(q,F);const y=dot(q,UP)/z/TAN;lo=Math.min(lo,y);hi=Math.max(hi,y);mx=Math.max(mx,Math.abs(q[0])/z/TAN/asp)}
+    cam.C=C;if(hi-lo<=top-bot&&mx<.97)break}
+  cam.off=(top+bot)/2-(hi+lo)/2;cam.asp=asp;
+  const n=5,f=400;VPm=mat(RT,UP,F,cam.C,1/(TAN*asp),1/TAN,cam.off,(f+n)/(f-n),-2*f*n/(f-n),true);
+  const lf=LD.map(v=>-v),lr=norm(cross(lf,[0,1,0])),lu=cross(lr,lf);LPm=mat(lr,lu,lf,[0,5,5],1/25,1/25,0,1/60,0,false);
+  anchors=[...$('slots').children].map(e=>{const b=e.getBoundingClientRect(),x=(b.x+b.width/2)/w*2-1,y=1-2*(b.y+b.height*.35)/h;
+    const q=[0,1,2].map(i=>F[i]+RT[i]*x*TAN*asp+UP[i]*(y-cam.off)*TAN),t=-cam.C[1]/q[1];return cam.C.map((v,i)=>v+q[i]*t)});
+}
+addEventListener('resize',layout);
+
+/* Муравей: шарики, лапки-палочки и кубик в челюстях */
+const DARK=[.11,.1,.13],WHITE=[1,1,1];
+function drawAnt(a){
+  const f=norm(a.f);let u=a.u;const k=dot(u,f);u=norm(u.map((v,i)=>v-f[i]*k));if(!(dot(u,u)>.5))u=[0,1,0];const r=cross(u,f);
+  const s=a.ph===4?Math.max(.05,1-a.s*.6):1.15,p=a.p,C=RGB[a.c],leg=a.c===ID.K?DARK:C.map(v=>v*.55);
+  const at=(x,y,z)=>[0,1,2].map(i=>p[i]+(r[i]*x+u[i]*y+f[i]*z)*s);
+  const ball=(x,y,z,a,b,c,q)=>balls.add(...r.map(v=>v*a*s),...u.map(v=>v*b*s),...f.map(v=>v*c*s),...at(x,y,z),...q);
+  const stick=(A,B,w)=>{const d=B.map((v,i)=>v-A[i]),n=norm(cross(d,f)),m=norm(cross(d,n));cubes.add(...n.map(v=>v*w),...d,...m.map(v=>v*w),...A.map((v,i)=>v+d[i]/2),...leg)};
+  ball(0,.36,-.5,.3,.28,.4,C);ball(0,.32,0,.19,.18,.24,C);ball(0,.44,.38,.27,.25,.26,C);
+  for(const e of[-1,1]){ball(e*.15,.55,.54,.1,.11,.08,WHITE);ball(e*.16,.56,.61,.05,.06,.03,DARK);
+    stick(at(e*.1,.62,.42),at(e*.24,.95,.62),.05);
+    for(let i=0;i<3;i++){const w=Math.sin(a.w+(i%2?0:3.14)+(e>0?0:3.14))*.14;stick(at(e*.12,.3,(i-1)*.16),at(e*.5,.02,(i-1)*.34+w),.07)}}
+  if(a.has){const q=.78*s;cubes.add(...r.map(v=>v*q),...u.map(v=>v*q),...f.map(v=>v*q),...at(0,.62,1.0),...C)}
+}
+function buildVox(){voxDirty=false;let o=0;const d=vox.d;
+  for(let i=0;i<stk.length;i++){const s=stk[i],h=s.length;if(!h)continue;
+    let low=99;for(const n of N4){const j=side(i,n);low=Math.min(low,j<0||off[j]>0?0:stk[j].length)}if(off[i]>0)low=0;
+    const x=i%X-(X-1)/2,z=(i/X|0)-(Z-1)/2;
+    for(let y=Math.min(low,h-1);y<h;y++){const c=RGB[s[y].c];d.fill(0,o,o+15);d[o]=d[o+4]=d[o+8]=1;d[o+9]=x;d[o+10]=y+.5+off[i];d[o+11]=z;d[o+12]=c[0];d[o+13]=c[1];d[o+14]=c[2];o+=15}}
+  vox.n=o/15;vox.up()}
+function render(){
+  if(!gl)return;if(voxDirty)buildVox();
+  cubes.n=balls.n=disk.n=0;for(const a of ants)drawAnt(a);
+  disk.add(2.05,0,0,0,.28,0,0,0,2.05,3.5,.02,hole[2]+.1,.91,.60,.40);disk.add(1.7,0,0,0,.05,0,0,0,1.7,3.5,.3,hole[2]+.1,.97,.69,.48);
+  for(const x of[-.5,0,.5])cubes.add(.17,0,0,0,.1,0,0,0,.8,3.5+x,.36,hole[2]+.1,.75,.44,.27);
+  cubes.up();balls.up();disk.up();
+  const scene=q=>{gl.uniform2f(q.u.R,cy,sy);vox.draw();gl.uniform2f(q.u.R,1,0);cubes.draw();balls.draw();disk.draw()};
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(D.p);gl.uniformMatrix4fv(D.u.VP,false,LPm);gl.uniformMatrix4fv(D.u.LP,false,LPm);scene(D);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.98,.77,.55,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(P.p);gl.uniformMatrix4fv(P.u.VP,false,VPm);gl.uniformMatrix4fv(P.u.LP,false,LPm);gl.uniform3fv(P.u.L,LD);gl.uniform3fv(P.u.E,cam.C);gl.uniform3fv(P.u.Ho,hole);gl.uniform1i(P.u.T,0);
+  gl.uniform1i(P.u.G,1);gl.uniform2f(P.u.R,1,0);floor.draw();gl.uniform1i(P.u.G,0);scene(P);
+}
+/* Обновляем только цифры; слот перерисовываем, когда коробка ушла */
+function syncSlots(){if(cand)cols.forEach((c,i)=>{const e=$('queue').children[i]?.firstElementChild;if(e)e.classList.toggle('go',!!facing[c[0]?.c])});
+  slots.forEach((b,k)=>{const e=$('slots').children[k];if(!b){if(e.firstElementChild)drawSlots()}else if(b.d){b.d=0;e.querySelector('span').textContent=b.n}})}
+let last=0;
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(!$('dlg').open)for(let i=0;i<speed;i++)step(dt);
+
+  syncSlots();render();requestAnimationFrame(frame)}
+let saved=0;try{saved=+localStorage.getItem('ants-level')||0}catch{}
+start(saved);if(document.fonts)document.fonts.ready.then(layout);
+requestAnimationFrame(frame);
+
+/* Для отладки из консоли: ants.auto(уровень) проходит уровень ботом без отрисовки */
+window.ants={LEVELS,start,send,step,get state(){return{face,reach,stk,X,Z,level,left,total,ants:ants.length,crew:ants,off,face,slots,cols,over,cand}},
+  auto(n,mode='smart'){start(n);let t=0,moves=0,peak=0;
+    while(!over&&t<9000){step(1/30);t+=1/30;peak=Math.max(peak,ants.length);
+      if(slots.includes(null)&&cand&&!dirty){
+        const fr=cols.map((c,i)=>c[0]&&[i,c[0]]).filter(Boolean);if(!fr.length)continue;
+        if(mode==='order'){const i=moves%5;if(cols[i].length)send(i);moves++;continue}
+        const sc=([i,b])=>mode==='random'?Math.random():(facing[b.c]||0)-slots.reduce((s,q)=>s+(q&&q.c===b.c?q.n*3:0),0);
+        fr.sort((a,b)=>sc(b)-sc(a));const calm=!ants.some(a=>a.ph<2);
+        if(mode==='random'||sc(fr[0])>0||calm){send(fr[0][0]);moves++}}}
+    return{level:n,win:left===0&&over,left,total,sec:Math.round(t),moves,peak,tries:makeQueue.tries}}};
+}
+</script>
+</body>
+</html>
