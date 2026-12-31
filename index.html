@@ -128,7 +128,7 @@ const LEVELS=[
    if(y<=9)return r>4.4?0:y>7-(r>3.4&&Math.sin(a*6)>0)?'W':'N';
    if(y===10&&r<1.5)return'R';
    for(const[p,q]of[[3,0],[-3,0],[0,3],[0,-3]])if(x===p&&z===q)return y<13?'W':y===13?'Y':0}},
- {name:'Кубик',size:[22,22,22],box:60,min:30,pace:2.6,hard:0,yaw:.12,f(x,y,z){
+ {name:'Кубик',size:[22,22,22],box:60,min:30,chunk:1,pace:2.6,hard:0,yaw:.12,f(x,y,z){
    /* плитки 6×6, чёрные линии в один кубик между плитками и по всем рёбрам; ряды плиток: сверху — от дальнего к ближнему, на боках — сверху вниз */
    const s=v=>v%7===0,t=v=>v/7|0,a=x+10.5,b=21-y,c=z+10.5,pic=(p,u,v)=>s(u)||s(v)?'K':p[t(v)*3+t(u)];
    if(b===0)return pic('OBRRYWGWB',a,c);
@@ -200,7 +200,10 @@ function tryQueue(rand,K,L,ease,size){
     /* примеряем каждый цвет. Размер коробки — сколько кубиков этого цвета сейчас реально снять:
        так большинство коробок уезжает полными */
     const fit=(k,n)=>{const mine={c:+k,n,id:-1},q={at:w.at.slice(),open:new Set(w.open),pend:[...w.pend.map(b=>({...b})),mine],log:[],rest:w.rest};drain(q);return{k,n,q,used:n-mine.n}};
-    const tries=has.map(k=>{const all=fit(k,need[k]);let n=Math.min(need[k],Math.max(all.used,Math.min(L.min||12,size)));if(need[k]-n<8)n=need[k];return fit(k,n)});
+    const tries=has.map(k=>{const all=fit(k,need[k]);let n=Math.min(need[k],Math.max(all.used,Math.min(L.min||12,size)));if(need[k]-n<8)n=need[k];
+      /* chunk — не больше стольких коробок за раз: иначе цвет, которого внутри очень много (чёрная начинка кубика),
+         уходит одной огромной порцией и даёт десятки одинаковых коробок подряд */
+      if(L.chunk)n=Math.min(n,size*L.chunk);return fit(k,n)});
     const busy=Math.min(...tries.map(t=>t.q.pend.length));
     let good=tries.filter(t=>t.q.pend.length===busy);
     if(busy>w.pend.length)good=[good.sort((a,b)=>a.q.rest-b.q.rest)[0]];
