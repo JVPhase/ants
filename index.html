@@ -128,7 +128,7 @@ const LEVELS=[
    if(y<=9)return r>4.4?0:y>7-(r>3.4&&Math.sin(a*6)>0)?'W':'N';
    if(y===10&&r<1.5)return'R';
    for(const[p,q]of[[3,0],[-3,0],[0,3],[0,-3]])if(x===p&&z===q)return y<13?'W':y===13?'Y':0}},
- {name:'Кубик',size:[22,22,22],box:60,min:30,chunk:1,pace:2.6,hard:0,yaw:.12,f(x,y,z){
+ {name:'Кубик',size:[22,22,22],box:60,min:30,chunk:1,rare:['K',.15],pace:2.6,hard:0,yaw:.12,f(x,y,z){
    /* плитки 6×6, чёрные линии в один кубик между плитками и по всем рёбрам; ряды плиток: сверху — от дальнего к ближнему, на боках — сверху вниз */
    const s=v=>v%7===0,t=v=>v/7|0,a=x+10.5,b=21-y,c=z+10.5,pic=(p,u,v)=>s(u)||s(v)?'K':p[t(v)*3+t(u)];
    if(b===0)return pic('OBRRYWGWB',a,c);
@@ -160,17 +160,17 @@ function makeQueue(L){
   for(let t=0;;t++){ // не вышло — ещё раз, понемногу уменьшая коробки и коварство
     const q=tryQueue(rng(seed+t*977),t<80?K:99,L,Math.max(0,1-t/40),Math.max(8,Math.round(L.box*(1-t/110))));
     if(!q)continue;
-    for(let m=0;m<25;m++){const x=mix(rng(seed+t*977+m*31+7),q,Math.max(0,K-(L.calm||3)-(m/12|0)),K);if(x){makeQueue.tries=t+1;makeQueue.mixed=m;return x}}}
+    for(let m=0;m<25;m++){const x=mix(rng(seed+t*977+m*31+7),q,Math.max(0,K-(L.calm||3)-(m/12|0)),K,L);if(x){makeQueue.tries=t+1;makeQueue.mixed=m;return x}}}
 }
 /* Перемешиваем готовое решение: часть коробок выдаём раньше срока. Такая коробка ждёт в слоте, пока до её цвета
    не докопаются; одновременно ждут не больше cap. Заново проигрываем уровень и помечаем кубики номерами коробок */
-function mix(rand,seq,cap,K){
+function mix(rand,seq,cap,K,L){
   const pool=seq.map(b=>({c:b.c,n:b.n})),out=[],at=new Uint8Array(X*Z),open=new Set();let pend=[],last=0,rest=total;
   const has=j=>at[j]<stk[j].length,free=i=>N4.some(n=>{for(let j=side(i,n);j>=0;j=side(j,n))if(has(j))return false;return true});
   for(let i=0;i<X*Z;i++)if(has(i)&&free(i))open.add(i);
   while(pool.length){
     let k=0;
-    if(pend.length<cap&&rand()<.75){const far=[];for(let i=0;i<Math.min(pool.length,Math.max(24,seq.length*.45));i++)if(pool[i].c!==last&&!pend.some(b=>b.c===pool[i].c))far.push(i);
+    if(pend.length<cap&&rand()<.75){const far=[];for(let i=0;i<Math.min(pool.length,Math.max(24,seq.length*.45));i++)if(pool[i].c!==last&&!pend.some(b=>b.c===pool[i].c)&&!(L.rare&&pool[i].c===ID[L.rare[0]]))far.push(i);
       if(far.length)k=far[rand()*far.length|0]}
     const [b]=pool.splice(k,1);last=b.c;pend.push({c:b.c,n:b.n,id:out.length});b.id=out.length;out.push(b);
     for(let moved=true;moved;){moved=false;for(const i of open){const q=stk[i][at[i]],p=pend.find(p=>p.n&&p.c===q.c);if(!p)continue;
@@ -208,6 +208,8 @@ function tryQueue(rand,K,L,ease,size){
     let good=tries.filter(t=>t.q.pend.length===busy);
     if(busy>w.pend.length)good=[good.sort((a,b)=>a.q.rest-b.q.rest)[0]];
     if(w.pend.length<K-2&&hid.length&&rand()<hard)good=tries.filter(t=>hid.includes(t.k));
+    /* rare — цвет, который выбираем неохотно, пока есть другие подходящие (чёрный у кубика): цветные коробки идут раньше */
+    if(L.rare&&rand()>L.rare[1]){const r=good.filter(t=>+t.k!==ID[L.rare[0]]);if(r.length)good=r}
     const t=good[rand()*good.length|0];
     need[t.k]-=t.n;w=t.q;
     /* большую порцию делим на коробки не больше size и помечаем каждый кубик номером его коробки */
