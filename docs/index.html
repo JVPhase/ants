@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Муравьишки</title>
-<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, восемь уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко, черничный пирог.">
+<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, одиннадцать уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко, черничный пирог, кубик 2×2, апельсин, капучино.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800;900&display=swap">
 <style>
@@ -86,7 +86,7 @@ dialog p{margin:0 0 20px;font-size:17px}
 {
 const $=i=>document.getElementById(i);
 /* ───────────── Цвета ───────────── */
-const PAL={R:'#f3182b',G:'#6fdc2c',D:'#0a8f45',B:'#1180f5',Y:'#ffdf12',W:'#ffffff',O:'#ff7a12',K:'#23232d',P:'#ff7fc0',N:'#8d4a22'};
+const PAL={R:'#f3182b',G:'#6fdc2c',D:'#0a8f45',B:'#1180f5',Y:'#ffdf12',W:'#ffffff',O:'#ff7a12',K:'#23232d',P:'#ff7fc0',N:'#8d4a22',C:'#e8c49a'};
 const KEYS=Object.keys(PAL),ID=Object.fromEntries(KEYS.map((k,i)=>[k,i+1]));
 const RGB=[[0,0,0],...KEYS.map(k=>[1,3,5].map(i=>parseInt(PAL[k].slice(i,i+2),16)/255))];
 
@@ -159,7 +159,45 @@ const LEVELS=[
    if(r>8)return;
    if(y===5)return r>6.6?(Math.floor(a/Math.PI*10+20)%2?'O':'Y'):((x+30)%3===0||(z+30)%3===0?'Y':'B'); // защипанный край и решётка
    if(r>7||y===1)return'O'; // стенки и дно из теста
-   return((x*5+y*3+z*7)%11+11)%11===0?'K':'B'}}
+   return((x*5+y*3+z*7)%11+11)%11===0?'K':'B'}},
+ {name:'Кубик 2×2',size:[19,19,19],box:60,min:30,chunk:1,rare:['K',.15],pace:2.2,hard:0,yaw:.12,f(x,y,z){
+   /* плитки 8×8, чёрные линии в один кубик между плитками и по рёбрам; каждый цвет — ровно четыре плитки */
+   const s=v=>v%9===0,t=v=>v/9|0,a=x+9,b=18-y,c=z+9,pic=(p,u,v)=>s(u)||s(v)?'K':p[t(v)*2+t(u)];
+   if(b===0)return pic('RWBO',a,c);
+   if(c===18)return pic('YGRW',a,b);
+   if(a===18)return pic('OBYG',18-c,b);
+   if(a===0)return pic('WRGY',c,b);
+   if(c===0)return pic('BOWR',a,b);
+   if(b===18)return pic('BOYG',a,c); // нижняя грань
+   return'K'}},
+ {name:'Апельсин',size:[17,16,17],box:40,min:28,hard:0,yaw:.6,f(x,y,z){
+   /* кожура в крапинку, белая подкорка, мякоть с соком, белая сердцевина; четверть вырезана — виден срез */
+   const r=H(x,z),body=(x,y,z)=>H(x,y-7.4,z)<=7.2&&!(x>0&&z>0);
+   if(y===0)return r<8.4?'P':0;
+   if(r<.5&&y===15)return'N'; // хвостик
+   if(H((x+2.6)/2.3,(z+.6)/1.2)<=1&&!body(x,y,z)&&body(x,y-1,z))return'G'; // листок лежит на кожуре
+   if(!body(x,y,z))return;
+   const d=H(x,y-7.4,z),spot=(a,b,c,m)=>((a*7+b*13+c*5)%m+m)%m===0;
+   if(d>6.3)return spot(x,y,z,17)?'Y':'O';
+   if(d>5.5||r<1)return'W';
+   return spot(x,y*3,z,13)?'Y':'O'}},
+ {name:'Капучино',size:[25,9,21],box:40,min:28,hard:0,yaw:.9,f(x,y,z){
+   /* большая белая чашка на блюдце; сверху латте-арт: белое сердечко с коричневой обводкой на бежевой пенке, по краю кофе.
+      Ручка сплошная: пустоту под кубиками игра всё равно заполняет до земли */
+   x+=1.5;const r=H(x,z);
+   if(y===0)return r<10.2?'W':0;                      // блюдце
+   if(y===1&&r>8&&r<10.2)return'W';                 // бортик блюдца
+   if(Math.abs(z)<=1&&x>7.2&&y>=2&&H((x-7.2)/2.8,(y-5)/3)<=1)return'W'; // ручка
+   if(r>7.6)return;
+   if(r>6.6)return'W';                                // стенки чашки
+   if(y<8)return'N';                                  // кофе
+   /* сердечко нарисовано по клеткам, чтобы было чётким; вокруг — коричневая обводка в одну клетку */
+   const HEART=['.WW..WW.','WWWWWWWW','WWWWWWWW','.WWWWWW.','..WWWW..','...WW...'];
+   const hw=(x,z)=>HEART[3-z]?.[Math.floor(x)+4]==='W';
+   if(r>6)return'N';                                   // край кофе
+   if(hw(x,z))return'W';
+   for(const[p,q]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])if(hw(x+p,z+q))return'N'; // обводка
+   return'C'}} // бежевая пенка
 ];
 
 /* ───────────── Состояние ───────────── */
@@ -383,7 +421,7 @@ function finish(win){
 
 /* ───────────── Интерфейс ───────────── */
 const box=(b,tag='div',at='')=>`<${tag} class="box" ${at} style="--c:${PAL[KEYS[b.c-1]]}"><span>${b.n}</span></${tag}>`;
-const NAMES={R:'красная',G:'салатовая',D:'зелёная',B:'синяя',Y:'жёлтая',W:'белая',O:'оранжевая',K:'чёрная',P:'розовая',N:'коричневая'};
+const NAMES={R:'красная',G:'салатовая',D:'зелёная',B:'синяя',Y:'жёлтая',W:'белая',O:'оранжевая',K:'чёрная',P:'розовая',N:'коричневая',C:'бежевая'};
 function drawQueue(){$('queue').innerHTML=cols.map((c,i)=>`<div class="col">${c.slice(0,3).map((b,j)=>j?box(b):box(b,'button',`data-i="${i}" aria-label="Коробка ${NAMES[KEYS[b.c-1]]}, ${b.n}"`)).join('')}</div>`).join('')}
 function drawSlots(){const e=$('slots');e.style.setProperty('--n',slots.length);e.classList.toggle('many',slots.length>6);const w=slots.filter(b=>!b).length===1?' warn':'';
   e.innerHTML=slots.map(b=>`<div class="slot${b?'':w}">${b?box(b):''}</div>`).join('')}
