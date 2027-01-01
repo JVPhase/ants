@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Муравьишки</title>
-<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, шесть уровней: домик, уточка, арбуз, ракета, торт, кубик.">
+<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, семь уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800;900&display=swap">
 <style>
@@ -72,7 +72,7 @@ dialog p{margin:0 0 20px;font-size:17px}
 </header>
 <div id="ui">
   <div id="bar" role="progressbar" aria-label="Разобрано"><i></i></div>
-  <div id="hint">Жмите коробки с белой обводкой: их цвет сейчас повёрнут к норке</div>
+  <div id="hint">Жмите коробки с белой обводкой: муравьи уже могут достать их цвет</div>
   <div id="slots"></div>
   <div id="queue"></div>
 </div>
@@ -137,7 +137,14 @@ const LEVELS=[
    if(a===0)return pic('OYBRWBYRG',c,b);
    if(c===0)return pic('GOWYGRBWO',a,b);
    if(b===21)return pic('WGRYOBGRY',a,c); // нижняя грань, с неё муравьи и начинают
-   return'K'}}
+   return'K'}},
+ {name:'Яблоко',size:[17,15,17],box:40,min:28,core:['W'],hard:0,yaw:.3,f(x,y,z){
+   /* кожура красная, под ней (core) белая мякоть; сверху ямка с хвостиком, листок лежит прямо на кожуре, снизу блюдце */
+   const r=H(x,z),body=(x,y,z)=>{const r=H(x,z),d=(y-5)/(y<5?4.6:6.6);return d<=1&&r<=7.6*Math.sqrt(1-d*d)&&!(y>=10&&r<2.2)};
+   if(y===0)return r<8.4?(r>7.4?'W':'B'):0;
+   if(r<.5&&y>=9&&y<=13)return'N';
+   if(H((x-3.6)/2.4,(z-.6)/1.3)<=1&&!body(x,y,z)&&body(x,y-1,z))return'G';
+   if(body(x,y,z))return'R'}}
 ];
 
 /* ───────────── Состояние ───────────── */
@@ -273,9 +280,11 @@ function field(){
 /* Муравьи не трогают кубики, предназначенные для коробок, до которых игрок ещё не дошёл: иначе быстрая игра
    ломала бы решение. Если брать больше нечего, запрет снимается (relaxed) */
 const may=q=>relaxed||q.l<=horizon;
-/* Брать можно только со стороны, повёрнутой к норке: весь ряд перед столбиком должен быть разобран,
-   поэтому соседи сбоку от прохода недоступны. Возвращает клетку перед столбиком или -1 */
-function access(i,n=N4[face]){for(let j=side(i,n);j>=0;j=side(j,n))if(stk[j].length)return-1;const c=side(i,n);return dist[c]<1e9?c:-1}
+/* Брать можно с любой стороны, где весь ряд перед столбиком разобран до края: муравьи обходят фигуру по земле.
+   Соседи сбоку от прохода недоступны. Без n берём открытую сторону, ближайшую к норке. Возвращает клетку перед столбиком или -1 */
+function access(i,n){
+  if(!n){let b=-1;for(const m of N4){const c=access(i,m);if(c>=0&&(b<0||dist[c]<dist[b]))b=c}return b}
+  for(let j=side(i,n);j>=0;j=side(j,n))if(stk[j].length)return-1;const c=side(i,n);return dist[c]<1e9?c:-1}
 /* Путь от входа до клетки: [x,y,z, нормаль]… в координатах фигуры */
 function route(cell){
   const pts=[];for(let i=cell;i>=0;i=par[i]){const p=local(i%X,0,i/X|0);pts.push([p[0],.05,p[2],0,1,0])}pts.reverse();
