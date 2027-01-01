@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Муравьишки</title>
-<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, семь уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко.">
+<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, восемь уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко, черничный пирог.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800;900&display=swap">
 <style>
@@ -27,6 +27,8 @@ header>*{pointer-events:auto}
 #sound[aria-pressed=false] .on{display:none}
 #sound[aria-pressed=true]{background:#fff3e2;color:inherit;box-shadow:0 4px 0 #d08a4e;-webkit-text-stroke:0}
 #sound[aria-pressed=true] .off{display:none}
+/* на узких экранах в шапке пять элементов — ужимаем, чтобы влезли в строку */
+@media (max-width:430px){header{gap:5px;padding:10px}.pill{height:40px;min-width:40px;padding:0 8px;border-radius:13px;font-size:16px}.pill svg{width:19px;height:19px}#title b{font-size:clamp(19px,5.6vw,34px);-webkit-text-stroke:6px #c2410c}}
 
 #ui{position:fixed;inset:auto 0 0;margin:auto;width:min(100%,calc(var(--b)*6.7));padding:0 8px;pointer-events:none}
 #bar{height:14px;border-radius:9px;background:#0002;margin:0 6px 12px;overflow:hidden}
@@ -67,6 +69,7 @@ dialog p{margin:0 0 20px;font-size:17px}
 <header>
   <button id="title" aria-label="Выбрать уровень"><b>Муравьишки</b><span id="lvl"></span></button>
   <button class="pill" id="sound" aria-label="Звук" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M17 9q3 3 0 6"/><path class="off" d="M17 9l5 6m0-6l-5 6"/></svg></button>
+  <button class="pill" id="music" aria-label="Фоновая музыка" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
   <button class="pill" id="again" aria-label="Начать уровень заново"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v5h5"/></svg></button>
   <button class="pill" id="fast" aria-label="Ускорить вдвое" aria-pressed="false">×2</button>
 </header>
@@ -144,7 +147,19 @@ const LEVELS=[
    if(y===0)return r<8.4?(r>7.4?'W':'B'):0;
    if(r<.5&&y>=9&&y<=13)return'N';
    if(H((x-3.6)/2.4,(z-.6)/1.3)<=1&&!body(x,y,z)&&body(x,y-1,z))return'G';
-   if(body(x,y,z))return'R'}}
+   if(body(x,y,z))return'R'}},
+ {name:'Черничный пирог',size:[19,7,19],box:35,min:18,hard:0,yaw:.5,f(x,y,z){
+   /* тарелка, корзинка из теста, черничная начинка, решётка сверху; один кусок вырезан — видно начинку */
+   const r=H(x,z),a=Math.atan2(z,x);
+   if(y===0)return r<9.4?'W':0;
+   if(z>0&&Math.abs(x)<z*.7)return; // вырезанный кусок
+   if(y===6){ // ягодки и листик мяты сверху
+     for(const[p,q]of[[-2,-3],[0,-5],[-4,-1],[3,-2]])if(x===p&&z===q)return'B';
+     return x===1&&(z===-4||z===-3)?'G':0}
+   if(r>8)return;
+   if(y===5)return r>6.6?(Math.floor(a/Math.PI*10+20)%2?'O':'Y'):((x+30)%3===0||(z+30)%3===0?'Y':'B'); // защипанный край и решётка
+   if(r>7||y===1)return'O'; // стенки и дно из теста
+   return((x*5+y*3+z*7)%11+11)%11===0?'K':'B'}}
 ];
 
 /* ───────────── Состояние ───────────── */
@@ -385,7 +400,94 @@ $('fast').onclick=()=>{speed=3-speed;$('fast').setAttribute('aria-pressed',speed
 let sound=true,ac;
 $('sound').onclick=()=>{sound=!sound;$('sound').setAttribute('aria-pressed',sound)};
 addEventListener('keydown',e=>{if(!$('dlg').open&&e.key>='1'&&e.key<='5')send(e.key-1)});
-addEventListener('pointerdown',()=>{try{ac||=new AudioContext();ac.resume()}catch{}},true);
+addEventListener('pointerdown',()=>{try{ac||=new AudioContext();ac.resume().then(tune)}catch{}},true);
+/* ───────────── Фоновая музыка: своя неспешная тема, синтезируется на лету.
+   Браузер не даёт играть звук до первого касания, поэтому музыка стартует после него ───────────── */
+let music=false;try{music=localStorage.getItem('ants-music')==='1'}catch{}
+$('music').setAttribute('aria-pressed',music);
+$('music').onclick=()=>{music=!music;$('music').setAttribute('aria-pressed',music);try{localStorage.setItem('ants-music',music?'1':'0')}catch{}tune()};
+const BPM=84,EIGHTH=30/BPM,A4=440;
+/* своя хмурая тема в ля миноре: аккорды Am–F–Dm–E, мелодия [полутон от ля первой октавы, длина в восьмых], null — пауза */
+const BARS=[[[0,3],[3,1],[7,2],[5,2]],[[3,4],[0,2],[-4,2]],[[5,3],[7,1],[8,2],[7,2]],[[-1,4],[null,2],[2,2]],
+            [[0,2],[7,2],[12,3],[10,1]],[[8,3],[7,1],[5,2],[3,2]],[[5,2],[3,2],[2,2],[0,2]],[[-1,6],[null,2]]];
+const CHORDS=[[0,3,7],[-4,0,3],[-7,-4,0],[-5,-1,2]],ROOTS=[0,-4,-7,-5];
+const MEL={};BARS.forEach((b,k)=>{let p=k*8;for(const[n,l]of b){if(n!==null)MEL[p]=[n,l];p+=l}});
+const hz=n=>A4*2**(n/12);
+function note(f,t,d,type,v,to=tune.out,att=.015){const o=ac.createOscillator(),k=ac.createGain();o.type=type;o.frequency.value=f;
+  k.gain.setValueAtTime(0,t);k.gain.linearRampToValueAtTime(v,t+att);k.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(k).connect(to);o.start(t);o.stop(t+d+.02)}
+function kick(t){const o=ac.createOscillator(),k=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);
+  k.gain.setValueAtTime(.35,t);k.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(k).connect(tune.out);o.start(t);o.stop(t+.3)}
+/* ───── MIDI: если рядом с игрой лежит music.mid, играем его по кругу; нет файла — встроенная тема ───── */
+let song=null;
+const SONG_WAVE='sine'; // все инструменты из music.mid играем простой синусоидой; '' — тембр по типу инструмента
+fetch('music.mid').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){song=parseMidi(new Uint8Array(b));if(song&&tune.id){clearInterval(tune.id);tune.id=0;tune()}}}).catch(()=>{});
+function parseMidi(d){
+  const u16=p=>d[p]<<8|d[p+1],u32=p=>(d[p]<<24|d[p+1]<<16|d[p+2]<<8|d[p+3])>>>0,tag=p=>String.fromCharCode(d[p],d[p+1],d[p+2],d[p+3]);
+  if(tag(0)!=='MThd')return null;const nt=u16(10),div=u16(12);if(div&0x8000)return null; // SMPTE-время не поддерживаем
+  const raw=[];let p=8+u32(4),seq=0;
+  for(let t=0;t<nt&&p+8<=d.length;t++){
+    if(tag(p)!=='MTrk'){p+=8+u32(p+4);t--;continue}
+    const end=p+8+u32(p+4);let q=p+8,tick=0,run=0;
+    const vlq=()=>{let n=0,b;do{b=d[q++];n=n*128+(b&127)}while(b&128&&q<end);return n};
+    while(q<end){tick+=vlq();let st=d[q];
+      if(st===0xff){const ty=d[q+1];q+=2;const l=vlq();if(ty===0x51)raw.push([tick,seq++,'T',0,d[q]<<16|d[q+1]<<8|d[q+2]]);q+=l;continue}
+      if(st===0xf0||st===0xf7){q++;q+=vlq();continue}
+      if(st&128){run=st;q++}else st=run;
+      const hi=st&0xf0,ch=st&15;
+      if(hi===0xc0){raw.push([tick,seq++,'P',ch,d[q]]);q++}else if(hi===0xd0)q++;
+      else{const a=d[q],b=d[q+1];q+=2;
+        if(hi===0x90&&b)raw.push([tick,seq++,'N',ch,a,b]);else if(hi===0x80||hi===0x90)raw.push([tick,seq++,'O',ch,a])}}
+    p=end}
+  raw.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  let us=5e5,lastTick=0,sec=0;const prog=new Array(16).fill(0),open={},ev=[];
+  for(const e of raw){sec+=(e[0]-lastTick)/div*us/1e6;lastTick=e[0];
+    if(e[2]==='T')us=e[4];else if(e[2]==='P')prog[e[3]]=e[4];
+    else if(e[2]==='N'){const n={t:sec,d:.25,n:e[4],v:e[5]/127,ch:e[3],p:prog[e[3]]};ev.push(n);(open[e[3]*128+e[4]]||=[]).push(n)}
+    else{const n=(open[e[3]*128+e[4]]||[]).shift();if(n)n.d=Math.max(.03,sec-n.t)}}
+  if(!ev.length)return null;
+  return{ev,len:Math.max(...ev.map(n=>n.t+n.d))+1};
+}
+/* тембр по семейству инструментов General MIDI: волна, шина (светлая/мягкая/тёмная), атака, затухание (0 — держим всю длину) */
+const VOICE=[['triangle','b',.005,1.2],['sine','b',.005,1.5],['square','s',.02,0],['triangle','b',.004,.9],['sawtooth','d',.01,0],['sawtooth','s',.06,0],
+  ['sawtooth','s',.08,0],['sawtooth','s',.03,0],['square','s',.03,0],['sine','b',.03,0],['sawtooth','s',.01,0],['sawtooth','d',.15,0],
+  ['sine','b',.05,0],['sawtooth','b',.003,.7],['triangle','b',.002,.4],['sine','b',.01,.5]];
+function voice(e,t){
+  const[type,bus,att,dec]=e.p===45?['triangle','b',.003,.3]:VOICE[e.p>>3],o=ac.createOscillator(),k=ac.createGain(),v=e.v*(SONG_WAVE==='sine'?.07:.05);
+  o.type=SONG_WAVE||type;o.frequency.value=440*2**((e.n-69)/12);k.gain.setValueAtTime(0,t);k.gain.linearRampToValueAtTime(v,t+att);
+  let end;if(dec){end=t+Math.min(e.d+.15,dec);k.gain.exponentialRampToValueAtTime(.001,end)}
+  else{end=t+Math.max(e.d,att)+.15;k.gain.setValueAtTime(v,t+Math.max(e.d,att));k.gain.exponentialRampToValueAtTime(.001,end)}
+  o.connect(k).connect(tune[bus]);o.start(t);o.stop(end+.02)}
+function drum(e,t){ // 10-й канал: бочка, малый, томы — тон с падением; тарелки и хэт — шум
+  const n=e.n,v=e.v*.3;
+  if(n===35||n===36||n>=41&&n<=50&&n!==42&&n!==44&&n!==46&&n!==49){const f=n<=36?110:90+(n-41)*18,o=ac.createOscillator(),k=ac.createGain();
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.35,t+.18);k.gain.setValueAtTime(v,t);k.gain.exponentialRampToValueAtTime(.001,t+.3);
+    o.connect(k).connect(tune.b);o.start(t);o.stop(t+.32);return}
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),k=ac.createGain(),snare=n===37||n===38||n===39||n===40,long=n===46||n===49||n===51||n===55||n===57?.6:snare?.18:.06;
+  src.buffer=tune.noise;f.type=snare?'bandpass':'highpass';f.frequency.value=snare?1800:7000;
+  k.gain.setValueAtTime(v*(snare?1:.5),t);k.gain.exponentialRampToValueAtTime(.001,t+long);src.connect(f).connect(k).connect(tune.b);src.start(t);src.stop(t+long+.02)}
+function tune(){
+  if(!music){if(tune.id){clearInterval(tune.id);tune.id=0}if(tune.out)tune.out.gain.setTargetAtTime(0,ac.currentTime,.05);return}
+  if(!ac||tune.id)return;
+  if(!tune.out){tune.out=ac.createGain();tune.out.connect(ac.destination);
+    tune.pad=ac.createBiquadFilter();tune.pad.type='lowpass';tune.pad.frequency.value=900;tune.pad.connect(tune.out); // «струнные» — приглушённая пила
+    tune.b=tune.out;tune.s=ac.createBiquadFilter();tune.s.type='lowpass';tune.s.frequency.value=1800;tune.s.connect(tune.out);tune.d=tune.pad;
+    tune.noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const w=tune.noise.getChannelData(0);for(let i=0;i<w.length;i++)w[i]=Math.random()*2-1}
+  tune.out.gain.setTargetAtTime(.5,ac.currentTime,.05);tune.next=ac.currentTime+.1;tune.step=0;tune.t0=ac.currentTime+.2;tune.k=0;tune.hold=null;
+  tune.id=setInterval(()=>{
+    if(document.hidden||ac.state!=='running'){tune.next=ac.currentTime+.1;if(tune.hold===null)tune.hold=ac.currentTime;return}
+    if(tune.hold!==null){tune.t0+=ac.currentTime-tune.hold;tune.hold=null}
+    if(song){const until=ac.currentTime+.4;
+      for(;;){const e=song.ev[tune.k],at=tune.t0+e.t;if(at>until)break;
+        if(at>=ac.currentTime-.02)(e.ch===9?drum:voice)(e,Math.max(at,ac.currentTime));
+        if(++tune.k>=song.ev.length){tune.k=0;tune.t0+=song.len}}
+      return}
+    while(tune.next<ac.currentTime+.35){const i=tune.step%64,t=tune.next,bar=i>>3,pos=i&7,ch=bar%4;
+      if(pos===0)for(const n of CHORDS[ch])for(const dt of[-4,4]){const o=n-12;note(hz(o)*(1+dt/1200),t,EIGHTH*8.5,'sawtooth',.025,tune.pad,.6)}
+      if(MEL[i])note(hz(MEL[i][0]),t,EIGHTH*(MEL[i][1]+.8),'triangle',.09,tune.out,.04);
+      note(hz(ROOTS[ch]-24+(pos%2?12:0)),t,EIGHTH*.9,'square',.035,tune.pad); // пульсирующий бас
+      if(pos===0||pos===4)kick(t);
+      tune.next+=EIGHTH;tune.step++}},100)}
 function blip(f,d,type='sine',v=.12){if(!sound||!ac)return;const o=ac.createOscillator(),k=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.35,t+d);k.gain.setValueAtTime(v,t);k.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(k).connect(ac.destination);o.start(t);o.stop(t+d)}
 const cv=$('cv');
 
