@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Муравьишки</title>
-<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, восемнадцать уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко, черничный пирог, кубик 2×2, апельсин, капучино, кубик 3×3, круассан, газировка, кубик 4×4, чизбургер, пицца, кубик 5×5.">
+<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, девятнадцать уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко, черничный пирог, кубик 2×2, апельсин, капучино, кубик 3×3, круассан, газировка, кубик 4×4, чизбургер, пицца, кубик 5×5, мона лиза.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800;900&display=swap">
 <style>
@@ -280,7 +280,15 @@ const LEVELS=[
    const D=[P[0],20-P[0],P[1],20-P[1],P[2],20-P[2]],f=D.indexOf(Math.min(...D)),n=f>>1; // ближайшая грань и её ось
    if(D[f]>0)return'K'; // внутри кубик чёрный
    const[u,v]=[0,1,2].filter(k=>k!==n),i=ax(u),j=ax(v);
-   return i<0||j<0?'K':this.tiles[f*25+i*5+j]}}
+   return i<0||j<0?'K':this.tiles[f*25+i*5+j]}},
+ {name:'Мона Лиза',size:[22,28,3],box:40,min:25,pace:2.4,hard:0,yaw:.2,f(x,y,z){
+   /* картина в золотой раме, стоит на земле; рисунок 18×24 на обеих сторонах, между ними коричневый холст.
+      Сверху вниз: дымчатое небо, тёмные волосы, лицо с улыбкой, пейзаж по бокам, тёмное платье,
+      золотистые рукава, сложенные руки, внизу балюстрада */
+   const A=['BBBBBBBBBBBBBBBBBB','BBBBBBBKKKKBBBBBBB','BBBBBBKKKKKKBBBBBB','BBBBBKKCCCCKKBBBBB','GBBBBKCCCCCCKBBBBG','GGBBBKCKCCKCKBBBGG','GGGBKKCCCCCCKKBGGG','NGGGKKCCCCCCKKGGGN','NNGGKKCCNNCCKKGGNN','DNNGKKKCCCCKKKGNND','DDNNKKKKCCKKKKNNDD','DDDKKKKCCCCKKKKDDD','DDKKKKCCCCCCKKKKDD','DKKKKKKCCCCKKKKKKD','DKKKKKKKKKKKKKKKKD','KKKKKKKKKKKKKKKKKK','KKKOOOKKKKKKKOOOKK','KKOOOOOKKKKKOOOOOK','KOOOOOCCCOOOOOOOKK','KOOOOCCCCCCOOOOOKK','KKOOOOCCCCCCOOOKKK','KKKOOOOOOOOOOOKKKK','NNNNNNNNNNNNNNNNNN','NNNNNNNNNNNNNNNNNN'];
+   const cx=x+10.5,rr=27-y;
+   if(cx<2||cx>19||rr<2||rr>25)return'Y';                          // рама
+   return z?A[rr-2][cx-2]:'N'}}
 ];
 
 /* ───────────── Состояние ───────────── */
