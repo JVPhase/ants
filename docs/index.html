@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Муравьишки</title>
-<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, девятнадцать уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко, черничный пирог, кубик 2×2, апельсин, капучино, кубик 3×3, круассан, газировка, кубик 4×4, чизбургер, пицца, кубик 5×5, мона лиза.">
+<meta name="claude:search" content="Мобильная 3D-головоломка: муравьи разбирают фигуру из цветных кубиков и уносят их в норку. Игрок нажимает коробки в очереди, ставит их в пять слотов и следит, чтобы слоты не забились. Color sort puzzle, voxel ants game, фигура медленно крутится, столбики падают вниз, двадцать уровней: домик, уточка, арбуз, ракета, торт, кубик, яблоко, черничный пирог, кубик 2×2, апельсин, капучино, кубик 3×3, круассан, газировка, кубик 4×4, чизбургер, пицца, кубик 5×5, мона лиза, бутылка вина.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800;900&display=swap">
 <style>
@@ -288,7 +288,21 @@ const LEVELS=[
    const A=['BBBBBBBBBBBBBBBBBB','BBBBBBBKKKKBBBBBBB','BBBBBBKKKKKKBBBBBB','BBBBBKKCCCCKKBBBBB','GBBBBKCCCCCCKBBBBG','GGBBBKCKCCKCKBBBGG','GGGBKKCCCCCCKKBGGG','NGGGKKCCCCCCKKGGGN','NNGGKKCCNNCCKKGGNN','DNNGKKKCCCCKKKGNND','DDNNKKKKCCKKKKNNDD','DDDKKKKCCCCKKKKDDD','DDKKKKCCCCCCKKKKDD','DKKKKKKCCCCKKKKKKD','DKKKKKKKKKKKKKKKKD','KKKKKKKKKKKKKKKKKK','KKKOOOKKKKKKKOOOKK','KKOOOOOKKKKKOOOOOK','KOOOOOCCCOOOOOOOKK','KOOOOCCCCCCOOOOOKK','KKOOOOCCCCCCOOOKKK','KKKOOOOOOOOOOOKKKK','NNNNNNNNNNNNNNNNNN','NNNNNNNNNNNNNNNNNN'];
    const cx=x+10.5,rr=27-y;
    if(cx<2||cx>19||rr<2||rr>25)return'Y';                          // рама
-   return z?A[rr-2][cx-2]:'N'}}
+   return z?A[rr-2][cx-2]:'N'}},
+ {name:'Бутылка вина',size:[11,30,11],box:40,min:25,core:['R'],pace:2.2,hard:0,yaw:.3,f(x,y,z){
+   /* бутылка тёмного стекла: цилиндр, плечики, горлышко в красном колпачке; спереди белая этикетка
+      с красной полосой, названием из чёрных «букв» и годом; внутри (core) красное вино */
+   const r=H(x,z),a=Math.atan2(x,-z);                              // a=0 — середина этикетки
+   const R=y<=15?4.7:y<=19?4.7-(y-15)**1.6*.8:1.8;               // профиль: корпус, плечики, горлышко
+   if(y>28||r>R)return;
+   if(y>=25)return'R';                                             // колпачок
+   if(y>=3&&y<=12&&Math.abs(a)<1.2&&r>R-1){                       // этикетка
+     const u=Math.round(a*4.7);
+     if(y===10||y===11)return'R';                                  // красная полоса
+     if(y===8&&Math.abs(u)<=4&&Math.abs(u)!==2)return'K';                  // название
+     if(y===5&&Math.abs(u)<=2)return'N';                           // год
+     return'W'}
+   return'K'}} // тёмное стекло
 ];
 
 /* ───────────── Состояние ───────────── */
